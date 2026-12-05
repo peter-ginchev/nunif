@@ -2824,6 +2824,14 @@ def create_parser(required_true=True):
     )
     parser.add_argument("--tta", action="store_true", help="Use flip augmentation on depth model")
     parser.add_argument("--disable-amp", action="store_true", help="disable AMP for some special reason")
+    parser.add_argument(
+        "--depth-head-amp",
+        action="store_true",
+        help=(
+            "run the depth head in fp16. much faster on GPUs with slow fp32 convolution (e.g. Intel Arc), "
+            "with slight numerical differences in depth. Any_V3 models only"
+        ),
+    )
     parser.add_argument("--cuda-stream", action="store_true", help="use multi cuda stream for each thread/device")
     parser.add_argument(
         "--disable-frame-offload",
@@ -3166,6 +3174,7 @@ def iw3_main(args):
             )
             if args.state["stop_event"] is not None and args.state["stop_event"].is_set():
                 return args
+        depth_model.set_head_amp(args.depth_head_amp and not args.disable_amp)
 
         is_metric = depth_model.is_metric()
         args.mapper = resolve_mapper_name(

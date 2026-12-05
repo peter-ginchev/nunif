@@ -399,6 +399,12 @@ Note that 60fps video takes twice as long to process as 30fps limit.
 
 In CLI, `FP16` can be disabled with `--disable-amp` option.
 
+### Slow `Any_V3` models on Intel Arc
+
+`Any_V3` models run their depth head in FP32, which is slow on GPUs with weak FP32 convolution performance such as Intel Arc.
+
+In CLI, `--depth-head-amp` option runs the depth head in FP16. Output depth changes very slightly.
+
 ### It's a giant!
 
 This is a problem with SBS 3D video that it cannot be rendered in actual size scale.

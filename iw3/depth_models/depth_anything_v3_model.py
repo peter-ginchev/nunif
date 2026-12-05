@@ -1,5 +1,6 @@
 import os
 from os import path
+from typing import Any
 
 import torch
 from PIL import Image
@@ -177,8 +178,28 @@ class DepthAnythingV3MonoModel(BaseDepthModel):
             model.prep_lower_bound += 14 - model.prep_lower_bound % 14
         model.device = device
         self.raw_output = raw_output
+        self._wrap_depth_head(model, device)
 
         return model
+
+    def _wrap_depth_head(self, model: Any, device: torch.device) -> None:
+        # Upstream DA3 runs the depth head (DPT convs) with autocast disabled.
+        # With --depth-head-amp, run it in fp16 instead. On GPUs with slow fp32 convolution
+        # (e.g. Intel Arc) the head dominates inference time.
+        # bf16 is not used because its precision loss is noticeably larger.
+        process_depth_head = model._process_depth_head
+
+        def _process_depth_head(feats: list[Any], H: int, W: int) -> Any:
+            if not self.head_amp:
+                return process_depth_head(feats, H, W)
+            with autocast(device=device, dtype=torch.float16):
+                out = process_depth_head(feats, H, W)
+            for key, value in out.items():
+                if torch.is_tensor(value) and value.is_floating_point():
+                    out[key] = value.float()
+            return out
+
+        model._process_depth_head = _process_depth_head
 
     def infer(
         self,

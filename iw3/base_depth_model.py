@@ -186,6 +186,11 @@ class BaseDepthModel(metaclass=ABCMeta):
         self.scaler = self.create_depth_scaler()
         self.limit_resolution = False
         self._force_batch_size: int | None = None
+        self.head_amp = False
+
+    def set_head_amp(self, enabled: bool) -> None:
+        # Ignored by models that do not support it
+        self.head_amp = enabled
 
     def create_depth_scaler(self):
         # This can be overridden
